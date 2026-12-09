@@ -1,6 +1,6 @@
 # ietf-rfc-3966
 
-Use this package to read and write `tel` URIs (RFC 3966), for example to turn a phone number into a dialling link. Read a URI with `IETF.RFC.`3966`.URI("tel:+1-201-555-0123")` and write it with `description`. Make the URI of a number you already have with `IETF.RFC.`3966`.URI(_:)` from an `ITU.T.E.`164`.Number` of swift-itu-t-e-164, which reads written numbers such as `+31 (0)20 123 4567`. A URI holds a `IETF.RFC.`3966`.Number`, which is `.global` (an E.164 number) or `.local` (digits and their `phone-context`), the `extension` (`ext`) or the `subaddress` (`isub`), and the other `parameters`. Malformed input throws `IETF.RFC.`3966`.Error`. The package does not place calls and does not percent-decode values for you.
+Use this package to read and write `tel` URIs (RFC 3966), for example to turn a phone number into a dialling link. Read a URI with `IETF.RFC.`3966`.URI("tel:+1-201-555-0123")` and write it with `description`. Make the URI of a number you already have with `IETF.RFC.`3966`.URI(_:)` from an `ITU.T.E.`164`.Number` of itu-t-e-164, which reads written numbers such as `+31 (0)20 123 4567`. A URI holds a `IETF.RFC.`3966`.Number`, which is `.global` (an E.164 number) or `.local` (digits and their `phone-context`), the `extension` (`ext`) or the `subaddress` (`isub`), and the other `parameters`. Malformed input throws `IETF.RFC.`3966`.Error`. The package does not place calls and does not percent-decode values for you.
 
 ## Laws
 

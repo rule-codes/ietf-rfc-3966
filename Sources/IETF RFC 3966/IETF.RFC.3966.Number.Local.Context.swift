@@ -1,20 +1,12 @@
 extension IETF.RFC.`3966`.Number.Local {
-    /// The `phone-context` of a local number: a domain name, or the leading digits of a global
-    /// number.
-    public enum Context: Sendable, Hashable, CustomStringConvertible {
-        /// A domain name as written, such as `example.com`. It compares as a host name:
-        /// without regard to case, and with or without a final `.`.
+    @frozen public enum Context: Sendable, Hashable, CustomStringConvertible {
         case domain(String)
 
-        /// Global number digits as written, such as `+1-914-555`. They compare digit by digit
-        /// after the visual separators are removed. They are a prefix, not an E.164 number.
         case global(String)
     }
 }
 
 extension IETF.RFC.`3966`.Number.Local.Context {
-    /// Reads a `descriptor`: global number digits when it starts with `+`, otherwise a
-    /// domain name.
     public init(_ text: some StringProtocol) throws(IETF.RFC.`3966`.Error) {
         let text = String(text)
         if text.hasPrefix("+") {
@@ -26,7 +18,6 @@ extension IETF.RFC.`3966`.Number.Local.Context {
         }
     }
 
-    /// The descriptor as written.
     public var description: String {
         switch self {
         case .domain(let text), .global(let text): text

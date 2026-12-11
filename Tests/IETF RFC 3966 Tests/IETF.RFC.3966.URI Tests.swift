@@ -24,8 +24,6 @@ extension IETF.RFC.`3966`.URI.Test {
     }
 }
 
-// MARK: - Section 6 examples
-
 extension IETF.RFC.`3966`.URI.Test.Unit {
 
     @Test
@@ -71,8 +69,6 @@ extension IETF.RFC.`3966`.URI.Test.Unit {
         #expect(uri.description == "tel:1234;phone-context=munich.example.com")
     }
 }
-
-// MARK: - Other unit tests
 
 extension IETF.RFC.`3966`.URI.Test.Unit {
 
@@ -201,8 +197,6 @@ extension IETF.RFC.`3966`.URI.Test.Unit {
         #expect(try IETF.RFC.`3966`.URI.Test.uri(uri.description) == uri)
     }
 }
-
-// MARK: - Edge cases
 
 extension IETF.RFC.`3966`.URI.Test.`Edge Case` {
 

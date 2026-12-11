@@ -1,29 +1,15 @@
 public import ITU_T_E_164
 
 extension IETF.RFC.`3966` {
-    /// A `tel` URI: a number and its parameters, such as `tel:+1-201-555-0123` or
-    /// `tel:7042;phone-context=example.com`.
-    ///
-    /// Equality follows section 4: both numbers global or both local, digits equal without
-    /// visual separators, contexts and extensions equal in the same way, other parameters equal
-    /// by name regardless of their order, and all of it without regard to case.
-    public struct URI: Sendable, Hashable {
-        /// The number; a local number holds its `phone-context`.
+    @frozen public struct URI: Sendable, Hashable {
         public let number: IETF.RFC.`3966`.Number
 
-        /// The `ext` value as written: digits, with or without visual separators.
         public let `extension`: String?
 
-        /// The `isub` value as written: URI characters, `%` triples included.
         public let subaddress: String?
 
-        /// The other parameters, in the order given.
         public let parameters: [IETF.RFC.`3966`.Parameter]
 
-        /// The URI of `number` with the given parameters.
-        ///
-        /// At most one of `extension` and `subaddress` may be given (section 5.3), and no
-        /// parameter name may appear twice.
         public init(
             _ number: IETF.RFC.`3966`.Number,
             extension: String? = nil,
@@ -53,7 +39,6 @@ extension IETF.RFC.`3966` {
             self.parameters = parameters
         }
 
-        /// The URI of an E.164 number, such as `tel:+31201234567`.
         public init(_ number: ITU.T.E.`164`.Number) {
             self.number = .global(.init(number))
             self.extension = nil
@@ -64,10 +49,6 @@ extension IETF.RFC.`3966` {
 }
 
 extension IETF.RFC.`3966`.URI {
-    /// Reads a `tel` URI, such as `tel:863-1234;phone-context=+1-914-555`.
-    ///
-    /// The scheme and the names `ext`, `isub` and `phone-context` are read without regard to
-    /// case. Parameters may come in any order; other parameters are kept in the order given.
     public init(_ text: some StringProtocol) throws(IETF.RFC.`3966`.Error) {
         let text = String(text)
         guard text.utf8.count >= 4, text.prefix(4).lowercased() == "tel:" else { throw .scheme }
@@ -123,8 +104,6 @@ extension IETF.RFC.`3966`.URI {
 }
 
 extension IETF.RFC.`3966`.URI: CustomStringConvertible {
-    /// The URI in the order of section 3: the number, `ext` or `isub`, `phone-context`, then
-    /// the other parameters in lexicographical order of their names. Each part is as written.
     public var description: String {
         var text = "tel:" + self.number.description
         if let `extension` { text += ";ext=" + `extension` }

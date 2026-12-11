@@ -14,13 +14,11 @@ extension IETF.RFC.`3966`.Grammar {
         isDigit(byte) || 0x41...0x46 ~= byte || 0x61...0x66 ~= byte
     }
 
-    /// `visual-separator = "-" / "." / "(" / ")"`
     static func isSeparator(_ byte: UInt8) -> Bool {
         byte == UInt8(ascii: "-") || byte == UInt8(ascii: ".")
             || byte == UInt8(ascii: "(") || byte == UInt8(ascii: ")")
     }
 
-    /// `mark = "-" / "_" / "." / "!" / "~" / "*" / "'" / "(" / ")"`
     static func isMark(_ byte: UInt8) -> Bool {
         switch byte {
         case UInt8(ascii: "-"), UInt8(ascii: "_"), UInt8(ascii: "."), UInt8(ascii: "!"),
@@ -32,10 +30,8 @@ extension IETF.RFC.`3966`.Grammar {
         }
     }
 
-    /// `unreserved = alphanum / mark`
     static func isUnreserved(_ byte: UInt8) -> Bool { isAlphanum(byte) || isMark(byte) }
 
-    /// `param-unreserved = "[" / "]" / "/" / ":" / "&" / "+" / "$"`
     static func isParamUnreserved(_ byte: UInt8) -> Bool {
         switch byte {
         case UInt8(ascii: "["), UInt8(ascii: "]"), UInt8(ascii: "/"), UInt8(ascii: ":"),
@@ -46,7 +42,6 @@ extension IETF.RFC.`3966`.Grammar {
         }
     }
 
-    /// `reserved` without `;`, which separates parameters.
     static func isReservedInValue(_ byte: UInt8) -> Bool {
         switch byte {
         case UInt8(ascii: "/"), UInt8(ascii: "?"), UInt8(ascii: ":"), UInt8(ascii: "@"),
@@ -58,22 +53,18 @@ extension IETF.RFC.`3966`.Grammar {
         }
     }
 
-    /// `pname = 1*( alphanum / "-" )`
     static func isName(_ text: String) -> Bool {
         !text.isEmpty && text.utf8.allSatisfy { isAlphanum($0) || $0 == UInt8(ascii: "-") }
     }
 
-    /// `pvalue = 1*paramchar`
     static func isValue(_ text: String) -> Bool {
         escaped(text) { isParamUnreserved($0) || isUnreserved($0) }
     }
 
-    /// `1*uric`, without `;`.
     static func isSubaddress(_ text: String) -> Bool {
         escaped(text) { isReservedInValue($0) || isUnreserved($0) }
     }
 
-    /// One or more bytes that are allowed or a `pct-encoded` triple.
     static func escaped(_ text: String, _ isAllowed: (UInt8) -> Bool) -> Bool {
         let bytes = Array(text.utf8)
         guard !bytes.isEmpty else { return false }
@@ -91,7 +82,6 @@ extension IETF.RFC.`3966`.Grammar {
         return true
     }
 
-    /// `global-number-digits = "+" *phonedigit DIGIT *phonedigit`
     static func isGlobalDigits(_ text: String) -> Bool {
         let bytes = Array(text.utf8)
         guard bytes.first == UInt8(ascii: "+") else { return false }
@@ -99,7 +89,6 @@ extension IETF.RFC.`3966`.Grammar {
         return rest.contains(where: isDigit) && rest.allSatisfy { isDigit($0) || isSeparator($0) }
     }
 
-    /// `local-number-digits = *phonedigit-hex (HEXDIG / "*" / "#") *phonedigit-hex`
     static func isLocalDigits(_ text: String) -> Bool {
         func isDialable(_ byte: UInt8) -> Bool {
             isHex(byte) || byte == UInt8(ascii: "*") || byte == UInt8(ascii: "#")
@@ -108,12 +97,10 @@ extension IETF.RFC.`3966`.Grammar {
             && text.utf8.allSatisfy { isDialable($0) || isSeparator($0) }
     }
 
-    /// `1*phonedigit` with at least one digit.
     static func isExtension(_ text: String) -> Bool {
         text.utf8.contains(where: isDigit) && text.utf8.allSatisfy { isDigit($0) || isSeparator($0) }
     }
 
-    /// `domainname = *( domainlabel "." ) toplabel [ "." ]`
     static func isDomainName(_ text: String) -> Bool {
         var labels = text.split(separator: ".", omittingEmptySubsequences: false).map {
             Array($0.utf8)
@@ -129,13 +116,10 @@ extension IETF.RFC.`3966`.Grammar {
         return true
     }
 
-    /// The text without visual separators.
     static func digits(_ text: String) -> String {
         String(decoding: text.utf8.filter { !isSeparator($0) }, as: UTF8.self)
     }
 
-    /// The text for comparison: `%` triples of unreserved characters decoded, the rest of the
-    /// `%` triples and all letters in lower case.
     static func normalized(_ text: String) -> String {
         let bytes = Array(text.utf8)
         var result: [UInt8] = []

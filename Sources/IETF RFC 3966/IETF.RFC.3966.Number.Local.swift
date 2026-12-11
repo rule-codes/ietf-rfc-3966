@@ -1,17 +1,9 @@
 extension IETF.RFC.`3966`.Number {
-    /// A local number and the `phone-context` it is unique in (section 5.1.5).
-    ///
-    /// The digits are hexadecimal digits, `*` and `#`, with or without visual separators.
-    /// Two local numbers are equal when their digits are equal after the separators are
-    /// removed, without regard to case, and their contexts are equal.
-    public struct Local: Sendable, Hashable, CustomStringConvertible {
-        /// The digits as written, for example `863-1234`.
+    @frozen public struct Local: Sendable, Hashable, CustomStringConvertible {
         public let description: String
 
-        /// The context of the number.
         public let context: IETF.RFC.`3966`.Number.Local.Context
 
-        /// The local number `digits` in `context`.
         public init(
             _ digits: some StringProtocol,
             context: IETF.RFC.`3966`.Number.Local.Context

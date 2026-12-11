@@ -296,3 +296,27 @@ extension IETF.RFC.`3966`.URI.Test.`Edge Case` {
         #expect(IETF.RFC.`3966`.URI.Test.refuses("tel:12g;phone-context=example.com") == .number("12g"))
     }
 }
+
+extension IETF.RFC.`3966`.URI.Test.Unit {
+
+    @Test
+    func `the scheme and the names ext, isub and phone-context are read in any case and written in lower case`() throws {
+        #expect(
+            try IETF.RFC.`3966`.URI.Test.uri("TEL:+12015550123;EXT=1").description == "tel:+12015550123;ext=1"
+        )
+        #expect(
+            try IETF.RFC.`3966`.URI.Test.uri("Tel:+12015550123;ISUB=a").description == "tel:+12015550123;isub=a"
+        )
+        #expect(
+            try IETF.RFC.`3966`.URI.Test.uri("tel:7042;Phone-Context=example.com").description
+                == "tel:7042;phone-context=example.com"
+        )
+    }
+
+    @Test
+    func `a global number phone-context is a prefix and is not checked as an E.164 number`() throws {
+        #expect(IETF.RFC.`3966`.URI.Test.refuses("tel:+0123") == .e164(.countryCode))
+        let uri = try IETF.RFC.`3966`.URI.Test.uri("tel:7042;phone-context=+0-12")
+        #expect(uri.description == "tel:7042;phone-context=+0-12")
+    }
+}

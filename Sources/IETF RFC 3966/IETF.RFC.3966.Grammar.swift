@@ -66,26 +66,21 @@ extension IETF.RFC.`3966`.Grammar {
     }
 
     static func escaped(_ text: String, _ isAllowed: (UInt8) -> Bool) -> Bool {
-        let bytes = Array(text.utf8)
-        guard !bytes.isEmpty else { return false }
-        var index = 0
-        while index < bytes.count {
-            if bytes[index] == UInt8(ascii: "%") {
-                guard index + 2 < bytes.count, isHex(bytes[index + 1]), isHex(bytes[index + 2])
-                else { return false }
-                index += 3
+        guard !text.utf8.isEmpty else { return false }
+        var bytes = text.utf8.makeIterator()
+        while let byte = bytes.next() {
+            if byte == UInt8(ascii: "%") {
+                guard let high = bytes.next(), let low = bytes.next(), isHex(high), isHex(low) else { return false }
             } else {
-                guard isAllowed(bytes[index]) else { return false }
-                index += 1
+                guard isAllowed(byte) else { return false }
             }
         }
         return true
     }
 
     static func isGlobalDigits(_ text: String) -> Bool {
-        let bytes = Array(text.utf8)
-        guard bytes.first == UInt8(ascii: "+") else { return false }
-        let rest = bytes.dropFirst()
+        guard text.utf8.first == UInt8(ascii: "+") else { return false }
+        let rest = text.utf8.dropFirst()
         return rest.contains(where: isDigit) && rest.allSatisfy { isDigit($0) || isSeparator($0) }
     }
 
@@ -102,45 +97,39 @@ extension IETF.RFC.`3966`.Grammar {
     }
 
     static func isDomainName(_ text: String) -> Bool {
-        var labels = text.split(separator: ".", omittingEmptySubsequences: false).map {
-            Array($0.utf8)
-        }
-        if labels.count > 1, labels.last?.isEmpty == true { labels.removeLast() }
-        guard let top = labels.last else { return false }
-        func isLabel(_ label: [UInt8]) -> Bool {
+        var labels = text.utf8.split(separator: UInt8(ascii: "."), omittingEmptySubsequences: false)[...]
+        if labels.count > 1, labels.last?.isEmpty == true { labels = labels.dropLast() }
+        guard let top = labels.last, let first = top.first, isAlpha(first) else { return false }
+        return labels.allSatisfy { label in
             guard let first = label.first, let last = label.last else { return false }
             return isAlphanum(first) && isAlphanum(last)
                 && label.allSatisfy { isAlphanum($0) || $0 == UInt8(ascii: "-") }
         }
-        guard labels.allSatisfy(isLabel), let first = top.first, isAlpha(first) else { return false }
-        return true
     }
 
     static func digits(_ text: String) -> String {
         String(decoding: text.utf8.filter { !isSeparator($0) }, as: UTF8.self)
     }
 
-    static func normalized(_ text: String) -> String {
-        let bytes = Array(text.utf8)
-        var result: [UInt8] = []
-        var index = 0
-        while index < bytes.count {
-            if bytes[index] == UInt8(ascii: "%"), index + 2 < bytes.count,
-                let high = hexValue(bytes[index + 1]), let low = hexValue(bytes[index + 2])
-            {
-                let byte = high << 4 | low
-                if isUnreserved(byte) {
-                    result.append(byte)
-                } else {
-                    result.append(contentsOf: bytes[index...(index + 2)])
-                }
-                index += 3
-            } else {
-                result.append(bytes[index])
-                index += 1
-            }
+    static func lowered(_ byte: UInt8) -> UInt8 {
+        0x41...0x5A ~= byte ? byte | 0x20 : byte
+    }
+
+    static func digitKey(_ text: String) -> some Swift.Sequence<UInt8> {
+        text.utf8.lazy.filter { !isSeparator($0) }.map(lowered)
+    }
+
+    static func loweredKey(_ text: some StringProtocol) -> some Swift.Sequence<UInt8> {
+        text.utf8.lazy.map(lowered)
+    }
+
+    static func hash(_ key: some Swift.Sequence<UInt8>, into hasher: inout Hasher) {
+        var count = 0
+        for byte in key {
+            hasher.combine(byte)
+            count += 1
         }
-        return String(decoding: result, as: UTF8.self).lowercased()
+        hasher.combine(count)
     }
 
     static func hexValue(_ byte: UInt8) -> UInt8? {

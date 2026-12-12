@@ -24,18 +24,34 @@ extension IETF.RFC.`3966`.Number.Local.Context {
         }
     }
 
-    var key: String {
-        switch self {
-        case .global(let text):
-            return IETF.RFC.`3966`.Grammar.digits(text)
+    func equals(_ other: Self) -> Bool {
+        switch (self, other) {
+        case (.global(let lhs), .global(let rhs)):
+            IETF.RFC.`3966`.Grammar.digitKey(lhs).elementsEqual(IETF.RFC.`3966`.Grammar.digitKey(rhs))
 
-        case .domain(let text):
-            let lower = text.lowercased()
-            return lower.hasSuffix(".") ? String(lower.dropLast()) : lower
+        case (.domain(let lhs), .domain(let rhs)):
+            IETF.RFC.`3966`.Grammar.loweredKey(Self.trimmed(lhs)).elementsEqual(IETF.RFC.`3966`.Grammar.loweredKey(Self.trimmed(rhs)))
+
+        default:
+            false
         }
     }
 
-    public static func == (lhs: Self, rhs: Self) -> Bool { lhs.key == rhs.key }
+    static func trimmed(_ text: String) -> Substring {
+        text.hasSuffix(".") ? text.dropLast() : text[...]
+    }
 
-    public func hash(into hasher: inout Hasher) { hasher.combine(self.key) }
+    public static func == (lhs: Self, rhs: Self) -> Bool { lhs.equals(rhs) }
+
+    public func hash(into hasher: inout Hasher) {
+        switch self {
+        case .global(let text):
+            hasher.combine(0)
+            IETF.RFC.`3966`.Grammar.hash(IETF.RFC.`3966`.Grammar.digitKey(text), into: &hasher)
+
+        case .domain(let text):
+            hasher.combine(1)
+            IETF.RFC.`3966`.Grammar.hash(IETF.RFC.`3966`.Grammar.loweredKey(Self.trimmed(text)), into: &hasher)
+        }
+    }
 }

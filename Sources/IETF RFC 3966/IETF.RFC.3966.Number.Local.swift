@@ -17,14 +17,14 @@ extension IETF.RFC.`3966`.Number {
 }
 
 extension IETF.RFC.`3966`.Number.Local {
-    var key: String { IETF.RFC.`3966`.Grammar.digits(self.description).lowercased() }
 
     public static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.key == rhs.key && lhs.context == rhs.context
+        IETF.RFC.`3966`.Grammar.digitKey(lhs.description).elementsEqual(IETF.RFC.`3966`.Grammar.digitKey(rhs.description))
+            && lhs.context == rhs.context
     }
 
     public func hash(into hasher: inout Hasher) {
-        hasher.combine(self.key)
+        IETF.RFC.`3966`.Grammar.hash(IETF.RFC.`3966`.Grammar.digitKey(self.description), into: &hasher)
         hasher.combine(self.context)
     }
 }

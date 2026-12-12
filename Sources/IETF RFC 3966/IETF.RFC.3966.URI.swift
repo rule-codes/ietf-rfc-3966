@@ -27,11 +27,9 @@ extension IETF.RFC.`3966` {
                 }
             }
             guard `extension` == nil || subaddress == nil else { throw .extensionAndSubaddress }
-            var names: Set<String> = []
-            for parameter in parameters {
-                guard names.insert(parameter.key).inserted else {
-                    throw .repeatedParameter(parameter.name)
-                }
+            for (index, parameter) in parameters.enumerated()
+            where parameters[..<index].contains(where: { $0.hasKey(of: parameter) }) {
+                throw .repeatedParameter(parameter.name)
             }
             self.number = number
             self.extension = `extension`
@@ -59,7 +57,7 @@ extension IETF.RFC.`3966`.URI {
         var subaddress: String?
         var context: IETF.RFC.`3966`.Number.Local.Context?
         var parameters: [IETF.RFC.`3966`.Parameter] = []
-        var names: Set<String> = []
+        var seen = (extension: false, subaddress: false, context: false)
 
         for piece in pieces.dropFirst() {
             let name: String
@@ -72,21 +70,27 @@ extension IETF.RFC.`3966`.URI {
                 value = nil
             }
             guard IETF.RFC.`3966`.Grammar.isName(name) else { throw .parameter(String(piece)) }
-            guard names.insert(name.lowercased()).inserted else { throw .repeatedParameter(name) }
-            switch name.lowercased() {
-            case "ext":
+            let key = IETF.RFC.`3966`.Grammar.loweredKey(name)
+            if key.elementsEqual("ext".utf8) {
+                guard !seen.extension else { throw .repeatedParameter(name) }
+                seen.extension = true
                 guard let value else { throw .extension("") }
                 `extension` = value
-
-            case "isub":
+            } else if key.elementsEqual("isub".utf8) {
+                guard !seen.subaddress else { throw .repeatedParameter(name) }
+                seen.subaddress = true
                 guard let value else { throw .subaddress("") }
                 subaddress = value
-
-            case "phone-context":
+            } else if key.elementsEqual("phone-context".utf8) {
+                guard !seen.context else { throw .repeatedParameter(name) }
+                seen.context = true
                 context = try .init(value ?? "")
-
-            default:
-                parameters.append(try .init(name, value: value))
+            } else {
+                let parameter = try IETF.RFC.`3966`.Parameter(name, value: value)
+                guard !parameters.contains(where: { $0.hasKey(of: parameter) }) else {
+                    throw .repeatedParameter(name)
+                }
+                parameters.append(parameter)
             }
         }
 
@@ -105,37 +109,76 @@ extension IETF.RFC.`3966`.URI {
 
 extension IETF.RFC.`3966`.URI: CustomStringConvertible {
     public var description: String {
-        var text = "tel:" + self.number.description
-        if let `extension` { text += ";ext=" + `extension` }
-        if let subaddress { text += ";isub=" + subaddress }
-        if case .local(let local) = self.number {
-            text += ";phone-context=" + local.context.description
+        var text = "tel:"
+        text.reserveCapacity(64)
+        text += self.number.description
+        if let `extension` {
+            text += ";ext="
+            text += `extension`
         }
-        for parameter in self.parameters.sorted(by: { $0.key < $1.key }) {
-            text += parameter.description
+        if let subaddress {
+            text += ";isub="
+            text += subaddress
+        }
+        if case .local(let local) = self.number {
+            text += ";phone-context="
+            text += local.context.description
+        }
+        var previous: IETF.RFC.`3966`.Parameter?
+        for _ in self.parameters.indices {
+            var next: IETF.RFC.`3966`.Parameter?
+            for parameter in self.parameters where previous.map({ $0.precedes(parameter) }) ?? true {
+                if next.map({ parameter.precedes($0) }) ?? true { next = parameter }
+            }
+            guard let next else { break }
+            text += ";"
+            text += next.name
+            if let value = next.value {
+                text += "="
+                text += value
+            }
+            previous = next
         }
         return text
     }
 }
 
 extension IETF.RFC.`3966`.URI {
-    var extensionKey: String? { self.extension.map(IETF.RFC.`3966`.Grammar.digits) }
-
-    var subaddressKey: String? { self.subaddress.map(IETF.RFC.`3966`.Grammar.normalized) }
-
-    var parameterKey: Set<IETF.RFC.`3966`.Parameter> { Set(self.parameters) }
-
     public static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.number == rhs.number
-            && lhs.extensionKey == rhs.extensionKey
-            && lhs.subaddressKey == rhs.subaddressKey
-            && lhs.parameterKey == rhs.parameterKey
+            && Self.equal(lhs.extension, rhs.extension) { IETF.RFC.`3966`.Grammar.digitKey($0) }
+            && Self.equal(lhs.subaddress, rhs.subaddress) { IETF.RFC.`3966`.Grammar.Normalized($0) }
+            && lhs.parameters.count == rhs.parameters.count
+            && lhs.parameters.allSatisfy { rhs.parameters.contains($0) }
     }
 
     public func hash(into hasher: inout Hasher) {
         hasher.combine(self.number)
-        hasher.combine(self.extensionKey)
-        hasher.combine(self.subaddressKey)
-        hasher.combine(self.parameterKey)
+        if let `extension` {
+            IETF.RFC.`3966`.Grammar.hash(IETF.RFC.`3966`.Grammar.digitKey(`extension`), into: &hasher)
+        } else {
+            hasher.combine(-1)
+        }
+        if let subaddress {
+            IETF.RFC.`3966`.Grammar.hash(IETF.RFC.`3966`.Grammar.Normalized(subaddress), into: &hasher)
+        } else {
+            hasher.combine(-1)
+        }
+        var parameters = 0
+        for parameter in self.parameters {
+            var inner = Hasher()
+            parameter.hash(into: &inner)
+            parameters ^= inner.finalize()
+        }
+        hasher.combine(self.parameters.count)
+        hasher.combine(parameters)
+    }
+
+    static func equal<Key: Swift.Sequence<UInt8>>(_ lhs: String?, _ rhs: String?, _ key: (String) -> Key) -> Bool {
+        switch (lhs, rhs) {
+        case (nil, nil): true
+        case (let left?, let right?): key(left).elementsEqual(key(right))
+        default: false
+        }
     }
 }

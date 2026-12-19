@@ -19,8 +19,10 @@
             let e164 = try ITU.T.E.`164`.Number("+31201234567")
             let global = try IETF.RFC.`3966`.Number.Global("+31201234567")
             let number = IETF.RFC.`3966`.Number.global(global)
-            Self.record("IETF.RFC.`3966`.Number.Global.init(_:)", expected: 7) {
+            Self.record("IETF.RFC.`3966`.Number.Global.init(_: ITU.T.E.`164`.Number)", expected: 0) {
                 Benchmark.consume(IETF.RFC.`3966`.Number.Global(e164))
+            }
+            Self.record("IETF.RFC.`3966`.Number.Global.init(_: some StringProtocol)", expected: 7) {
                 do {
                     Benchmark.consume(try IETF.RFC.`3966`.Number.Global("+31201234567"))
                 } catch {}
@@ -66,8 +68,10 @@
         func `URIs are made, compared, hashed and written`() throws {
             let e164 = try ITU.T.E.`164`.Number("+31201234567")
             let uri = try IETF.RFC.`3966`.URI("tel:7042;phone-context=example.com;foo=bar")
-            Self.record("IETF.RFC.`3966`.URI.init(_:)", expected: 6) {
+            Self.record("IETF.RFC.`3966`.URI.init(_: ITU.T.E.`164`.Number)", expected: 0) {
                 Benchmark.consume(IETF.RFC.`3966`.URI(e164))
+            }
+            Self.record("IETF.RFC.`3966`.URI.init(_: some StringProtocol)", expected: 6) {
                 do {
                     Benchmark.consume(try IETF.RFC.`3966`.URI("tel:7042;phone-context=example.com;foo=bar"))
                 } catch {}

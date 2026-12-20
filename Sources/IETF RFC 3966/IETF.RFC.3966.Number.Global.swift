@@ -2,11 +2,11 @@ public import ITU_T_E_164
 
 extension IETF.RFC.`3966`.Number {
     @frozen public struct Global: Sendable, Hashable, CustomStringConvertible {
-        public let number: ITU.T.E.`164`.Number
+        public let number: ITU.T.E164.Number
 
         public let description: String
 
-        public init(_ number: ITU.T.E.`164`.Number) {
+        public init(_ number: ITU.T.E164.Number) {
             self.number = number
             self.description = number.description
         }
@@ -14,8 +14,8 @@ extension IETF.RFC.`3966`.Number {
         public init(_ text: some StringProtocol) throws(IETF.RFC.`3966`.Error) {
             let text = String(text)
             guard IETF.RFC.`3966`.Grammar.isGlobalDigits(text) else { throw .number(text) }
-            do throws(ITU.T.E.`164`.Number.Error) {
-                self.number = try ITU.T.E.`164`.Number(IETF.RFC.`3966`.Grammar.digits(text))
+            do throws(ITU.T.E164.Number.Error) {
+                self.number = try ITU.T.E164.Number(IETF.RFC.`3966`.Grammar.digits(text))
             } catch {
                 throw .e164(error)
             }

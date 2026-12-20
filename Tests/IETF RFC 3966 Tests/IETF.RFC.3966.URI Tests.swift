@@ -180,7 +180,7 @@ extension IETF.RFC.`3966`.URI.Test.Unit {
 
     @Test
     func `URI is made from an E.164 number`() throws {
-        let number = try ITU.T.E.`164`.Number("+31 (0)20 123 4567")
+        let number = try ITU.T.E164.Number("+31 (0)20 123 4567")
         let uri = IETF.RFC.`3966`.URI(number)
         #expect(uri.description == "tel:+31201234567")
         #expect(try IETF.RFC.`3966`.URI.Test.uri("tel:+31-20-123-4567") == uri)

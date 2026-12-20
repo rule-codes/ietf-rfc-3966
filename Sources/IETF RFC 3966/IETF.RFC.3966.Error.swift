@@ -4,7 +4,7 @@ extension IETF.RFC.`3966` {
     @frozen public enum Error: Swift::Error, Sendable, Equatable {
         case scheme
         case number(String)
-        case e164(ITU.T.E.`164`.Number.Error)
+        case e164(ITU.T.E164.Number.Error)
         case missingPhoneContext
         case phoneContextOnGlobalNumber
         case phoneContext(String)

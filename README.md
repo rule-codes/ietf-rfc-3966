@@ -4,6 +4,13 @@ Use this package to read and write tel URIs (RFC 3966), for example to turn a ph
 
 Class: standard.
 
+Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence), from €1,000 a year.
+
+## Install
+
+- `.package(url: "https://github.com/rule-codes/ietf-rfc-3966", branch: "main")`
+- `.product(name: "IETF RFC 3966", package: "ietf-rfc-3966")`
+
 ## Products
 
 - `IETF RFC 3966` (library)

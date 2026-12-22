@@ -97,8 +97,8 @@ extension IETF.RFC.`3966`.Grammar {
     }
 
     static func isDomainName(_ text: String) -> Bool {
-        var labels = text.utf8.split(separator: UInt8(ascii: "."), omittingEmptySubsequences: false)[...]
-        if labels.count > 1, labels.last?.isEmpty == true { labels = labels.dropLast() }
+        var labels = text.utf8.split(separator: UInt8(ascii: "."), omittingEmptySubsequences: false)
+        if labels.count > 1, labels.last?.isEmpty == true { labels.removeLast() }
         guard let top = labels.last, let first = top.first, isAlpha(first) else { return false }
         return labels.allSatisfy { label in
             guard let first = label.first, let last = label.last else { return false }

@@ -68,6 +68,12 @@ extension IETF.RFC.`3966`.URI.Test.Unit {
         let uri = try IETF.RFC.`3966`.URI.Test.uri("tel:1234;phone-context=munich.example.com")
         #expect(uri.description == "tel:1234;phone-context=munich.example.com")
     }
+
+    @Test
+    func `a domain context may hold a hyphen inside a label`() throws {
+        let uri = try IETF.RFC.`3966`.URI.Test.uri("tel:1234;phone-context=bad-toelz.example.com")
+        #expect(uri.description == "tel:1234;phone-context=bad-toelz.example.com")
+    }
 }
 
 extension IETF.RFC.`3966`.URI.Test.Unit {
@@ -176,6 +182,24 @@ extension IETF.RFC.`3966`.URI.Test.Unit {
             try IETF.RFC.`3966`.URI.Test.uri("tel:+12015550123;x=%41b")
                 == IETF.RFC.`3966`.URI.Test.uri("tel:+12015550123;x=ab")
         )
+        #expect(
+            try IETF.RFC.`3966`.URI.Test.uri("tel:+12015550123;isub=%41b")
+                == IETF.RFC.`3966`.URI.Test.uri("tel:+12015550123;isub=ab")
+        )
+    }
+
+    @Test
+    func `equal URIs with parameters in another order and case hash the same`() throws {
+        let written = try IETF.RFC.`3966`.URI.Test.uri("tel:+12015550123;isub=%41b;Foo=%41b;flag")
+        let other = try IETF.RFC.`3966`.URI.Test.uri("tel:+12015550123;isub=ab;flag;foo=AB")
+        #expect(written == other)
+        #expect(written.hashValue == other.hashValue)
+    }
+
+    @Test
+    func `a parameter is written as it stands in a URI`() throws {
+        #expect(try IETF.RFC.`3966`.Parameter("Tgrp", value: "TG-1").description == ";Tgrp=TG-1")
+        #expect(try IETF.RFC.`3966`.Parameter("m-Flag").description == ";m-Flag")
     }
 
     @Test
@@ -240,6 +264,7 @@ extension IETF.RFC.`3966`.URI.Test.`Edge Case` {
     @Test
     func `bad phone-context is refused`() {
         #expect(IETF.RFC.`3966`.URI.Test.refuses("tel:7042;phone-context=") == .phoneContext(""))
+        #expect(IETF.RFC.`3966`.URI.Test.refuses("tel:7042;phone-context") == .phoneContext(""))
         #expect(
             IETF.RFC.`3966`.URI.Test.refuses("tel:7042;phone-context=example.1com")
                 == .phoneContext("example.1com")

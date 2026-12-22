@@ -38,7 +38,7 @@ extension IETF.RFC.`3966`.Number.Local.Context {
     }
 
     static func trimmed(_ text: String) -> Substring {
-        text.hasSuffix(".") ? text.dropLast() : text[...]
+        text.dropLast(text.hasSuffix(".") ? 1 : 0)
     }
 
     public static func == (lhs: Self, rhs: Self) -> Bool { lhs.equals(rhs) }

@@ -1,5 +1,5 @@
 extension IETF.RFC.`3966`.Number {
-    @frozen public struct Local: Sendable, Hashable, CustomStringConvertible {
+    @frozen public struct Local: Hashable, CustomStringConvertible {
         public let description: String
 
         public let context: IETF.RFC.`3966`.Number.Local.Context

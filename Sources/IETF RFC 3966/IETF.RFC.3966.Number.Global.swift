@@ -1,7 +1,7 @@
 public import ITU_T_E_164
 
 extension IETF.RFC.`3966`.Number {
-    @frozen public struct Global: Sendable, Hashable, CustomStringConvertible {
+    @frozen public struct Global: Hashable, CustomStringConvertible {
         public let number: ITU.T.E164.Number
 
         public let description: String

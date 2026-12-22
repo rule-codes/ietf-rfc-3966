@@ -1,7 +1,7 @@
 public import ITU_T_E_164
 
 extension IETF.RFC.`3966` {
-    @frozen public enum Error: Swift::Error, Sendable, Equatable {
+    @frozen public enum Error: Swift::Error, Equatable {
         case scheme
         case number(String)
         case e164(ITU.T.E164.Number.Error)
@@ -15,3 +15,5 @@ extension IETF.RFC.`3966` {
         case repeatedParameter(String)
     }
 }
+
+extension IETF.RFC.`3966`.Error: Swift.Hashable {}

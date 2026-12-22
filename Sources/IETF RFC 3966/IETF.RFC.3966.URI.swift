@@ -1,7 +1,7 @@
 public import ITU_T_E_164
 
 extension IETF.RFC.`3966` {
-    @frozen public struct URI: Sendable, Hashable {
+    @frozen public struct URI: Hashable {
         public let number: IETF.RFC.`3966`.Number
 
         public let `extension`: String?

@@ -1,5 +1,5 @@
 extension IETF.RFC.`3966`.Number.Local {
-    @frozen public enum Context: Sendable, Hashable, CustomStringConvertible {
+    @frozen public enum Context: Hashable, CustomStringConvertible {
         case domain(String)
 
         case global(String)

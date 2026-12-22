@@ -1,5 +1,5 @@
 extension IETF.RFC.`3966` {
-    @frozen public struct Parameter: Sendable, Hashable, CustomStringConvertible {
+    @frozen public struct Parameter: Hashable, CustomStringConvertible {
         public let name: String
 
         public let value: String?

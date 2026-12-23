@@ -37,7 +37,7 @@ extension IETF.RFC.`3966` {
             self.parameters = parameters
         }
 
-        public init(_ number: ITU.T.E164.Number) {
+        public init(_ number: ITU.T.E.`164`.Number) {
             self.number = .global(.init(number))
             self.extension = nil
             self.subaddress = nil

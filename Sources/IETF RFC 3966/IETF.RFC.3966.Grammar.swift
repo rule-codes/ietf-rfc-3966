@@ -10,9 +10,7 @@ extension IETF.RFC.`3966`.Grammar {
 
     static func isAlphanum(_ byte: UInt8) -> Bool { isAlpha(byte) || isDigit(byte) }
 
-    static func isHex(_ byte: UInt8) -> Bool {
-        isDigit(byte) || 0x41...0x46 ~= byte || 0x61...0x66 ~= byte
-    }
+    static func isHex(_ byte: UInt8) -> Bool { hexValue(byte) != nil }
 
     static func isSeparator(_ byte: UInt8) -> Bool {
         byte == UInt8(ascii: "-") || byte == UInt8(ascii: ".")
@@ -70,7 +68,7 @@ extension IETF.RFC.`3966`.Grammar {
         var bytes = text.utf8.makeIterator()
         while let byte = bytes.next() {
             if byte == UInt8(ascii: "%") {
-                guard let high = bytes.next(), let low = bytes.next(), isHex(high), isHex(low) else { return false }
+                guard let high = bytes.next(), let low = bytes.next(), decoded(high, low) != nil else { return false }
             } else {
                 guard isAllowed(byte) else { return false }
             }
@@ -132,12 +130,15 @@ extension IETF.RFC.`3966`.Grammar {
         hasher.combine(count)
     }
 
+    static func decoded(_ high: UInt8, _ low: UInt8) -> UInt8? {
+        guard let high = hexValue(high), let low = hexValue(low) else { return nil }
+        return high << 4 | low
+    }
+
     static func hexValue(_ byte: UInt8) -> UInt8? {
-        switch byte {
-        case 0x30...0x39: byte - 0x30
-        case 0x41...0x46: byte - 0x41 + 10
-        case 0x61...0x66: byte - 0x61 + 10
-        default: nil
-        }
+        if byte >= 0x30, byte <= 0x39 { return byte - 0x30 }
+        if byte >= 0x41, byte <= 0x46 { return byte - 0x41 + 10 }
+        if byte >= 0x61, byte <= 0x66 { return byte - 0x61 + 10 }
+        return nil
     }
 }

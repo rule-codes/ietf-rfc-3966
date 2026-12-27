@@ -345,3 +345,142 @@ extension IETF.RFC.`3966`.URI.Test.Unit {
         #expect(uri.description == "tel:7042;phone-context=+0-12")
     }
 }
+
+extension IETF.RFC.`3966`.URI.Test.Unit {
+
+    @Test(arguments: ["[", "]", "/", ":", "&", "+", "$"])
+    func `a parameter value may hold each character of param-unreserved`(_ character: String) throws {
+        let text = "tel:+12015550123;x=a\(character)b"
+        #expect(try IETF.RFC.`3966`.URI.Test.uri(text).description == text)
+    }
+
+    @Test(arguments: ["/", "?", ":", "@", "&", "=", "+", "$", ","])
+    func `a subaddress may hold each reserved character but the semicolon`(_ character: String) throws {
+        let text = "tel:+12015550123;isub=a\(character)b"
+        #expect(try IETF.RFC.`3966`.URI.Test.uri(text).subaddress == "a\(character)b")
+    }
+
+    @Test
+    func `an escaped reserved character is not the character, and its hex digits have no case`() throws {
+        let escaped = try IETF.RFC.`3966`.URI.Test.uri("tel:+12015550123;isub=a%2Fb")
+        let lower = try IETF.RFC.`3966`.URI.Test.uri("tel:+12015550123;isub=a%2fb")
+        #expect(escaped == lower)
+        #expect(escaped.hashValue == lower.hashValue)
+        #expect(try escaped != IETF.RFC.`3966`.URI.Test.uri("tel:+12015550123;isub=a/b"))
+        #expect(try escaped != IETF.RFC.`3966`.URI.Test.uri("tel:+12015550123;isub=a%3Fb"))
+        #expect(try escaped != IETF.RFC.`3966`.URI.Test.uri("tel:+12015550123;isub=a%2F"))
+        #expect(
+            try IETF.RFC.`3966`.URI.Test.uri("tel:+12015550123;isub=%00a")
+                != IETF.RFC.`3966`.URI.Test.uri("tel:+12015550123;isub=%00b")
+        )
+    }
+
+    @Test(arguments: [("%30", "0"), ("%39", "9"), ("%4a", "J"), ("%4F", "O"), ("%5A", "z"), ("%6f", "o"), ("%7E", "~")])
+    func `an escape of an unreserved character equals the character`(_ escape: String, _ character: String) throws {
+        let escaped = try IETF.RFC.`3966`.URI.Test.uri("tel:+12015550123;x=\(escape)")
+        let plain = try IETF.RFC.`3966`.URI.Test.uri("tel:+12015550123;x=\(character)")
+        #expect(escaped == plain)
+        #expect(escaped.hashValue == plain.hashValue)
+    }
+
+    @Test
+    func `equal domain contexts and equal extensions hash the same`() throws {
+        let domain = try IETF.RFC.`3966`.URI.Test.uri("tel:7042;phone-context=Example.com.")
+        #expect(try domain.hashValue == IETF.RFC.`3966`.URI.Test.uri("tel:70-42;phone-context=example.COM").hashValue)
+        let ext = try IETF.RFC.`3966`.URI.Test.uri("tel:+12015550123;ext=12-34")
+        #expect(try ext.hashValue == IETF.RFC.`3966`.URI.Test.uri("tel:+12015550123;ext=1234").hashValue)
+    }
+
+    @Test
+    func `different values hash differently`() throws {
+        #expect(
+            try IETF.RFC.`3966`.URI.Test.uri("tel:7042;phone-context=example.com").hashValue
+                != IETF.RFC.`3966`.URI.Test.uri("tel:7043;phone-context=example.com").hashValue
+        )
+        #expect(
+            try IETF.RFC.`3966`.Parameter("ab", value: "c").hashValue
+                != IETF.RFC.`3966`.Parameter("a", value: "bc").hashValue
+        )
+    }
+
+    @Test
+    func `a part that only one URI has makes the two differ`() throws {
+        let plain = try IETF.RFC.`3966`.URI.Test.uri("tel:+12015550123")
+        #expect(try plain != IETF.RFC.`3966`.URI.Test.uri("tel:+12015550123;ext=1"))
+        #expect(try plain != IETF.RFC.`3966`.URI.Test.uri("tel:+12015550123;isub=1"))
+        #expect(
+            try IETF.RFC.`3966`.URI.Test.uri("tel:+12015550123;a")
+                != IETF.RFC.`3966`.URI.Test.uri("tel:+12015550123;a=1")
+        )
+    }
+
+    @Test
+    func `a domain context is never equal to a global number context`() {
+        #expect(IETF.RFC.`3966`.Number.Local.Context.domain("+1") != .global("+1"))
+    }
+}
+
+extension IETF.RFC.`3966`.URI.Test.`Edge Case` {
+
+    @Test
+    func `the scheme alone has an empty number`() {
+        #expect(IETF.RFC.`3966`.URI.Test.refuses("tel:") == .number(""))
+        #expect(IETF.RFC.`3966`.URI.Test.refuses("tel:;ext=1") == .number(""))
+    }
+
+    @Test(arguments: ["0", "9", "A", "F", "a", "f"])
+    func `the first and last hex digit of each range can be dialled and can stand in an escape`(_ digit: String) throws {
+        let number = "tel:\(digit);phone-context=example.com"
+        #expect(try IETF.RFC.`3966`.URI.Test.uri(number).description == number)
+        let escape = "tel:+12015550123;x=%\(digit)\(digit)"
+        #expect(try IETF.RFC.`3966`.URI.Test.uri(escape).description == escape)
+    }
+
+    @Test(arguments: ["/", ":", "@", "G", "`", "g"])
+    func `the characters beside the hex digits are neither dialled nor part of an escape`(_ character: String) {
+        #expect(
+            IETF.RFC.`3966`.URI.Test.refuses("tel:\(character);phone-context=example.com") == .number(character)
+        )
+        #expect(IETF.RFC.`3966`.URI.Test.refuses("tel:+12015550123;x=%\(character)1") == .parameter("x"))
+        #expect(IETF.RFC.`3966`.URI.Test.refuses("tel:+12015550123;x=%1\(character)") == .parameter("x"))
+    }
+
+    @Test
+    func `characters outside the grammar of a value are refused`() {
+        #expect(IETF.RFC.`3966`.URI.Test.refuses("tel:+12015550123;x=a?b") == .parameter("x"))
+        #expect(IETF.RFC.`3966`.URI.Test.refuses("tel:+12015550123;isub=a[b") == .subaddress("a[b"))
+    }
+
+    @Test
+    func `isub without a value and a second isub or phone-context are refused`() {
+        #expect(IETF.RFC.`3966`.URI.Test.refuses("tel:+12015550123;isub") == .subaddress(""))
+        #expect(IETF.RFC.`3966`.URI.Test.refuses("tel:+12015550123;isub=1;ISUB=2") == .repeatedParameter("ISUB"))
+        #expect(
+            IETF.RFC.`3966`.URI.Test.refuses("tel:7042;phone-context=a.com;Phone-Context=b.com")
+                == .repeatedParameter("Phone-Context")
+        )
+    }
+
+    @Test
+    func `a phone-context with an empty label or a prefix without a digit is refused`() {
+        #expect(IETF.RFC.`3966`.URI.Test.refuses("tel:7042;phone-context=a..com") == .phoneContext("a..com"))
+        #expect(IETF.RFC.`3966`.URI.Test.refuses("tel:7042;phone-context=+--") == .phoneContext("+--"))
+    }
+
+    @Test
+    func `parts that break the grammar are refused when they are made`() throws {
+        #expect(throws: IETF.RFC.`3966`.Error.number("12015550123")) {
+            try IETF.RFC.`3966`.Number.Global("12015550123")
+        }
+        #expect(throws: IETF.RFC.`3966`.Error.number("7 0")) {
+            try IETF.RFC.`3966`.Number.Local("7 0", context: .init("example.com"))
+        }
+        #expect(throws: IETF.RFC.`3966`.Error.parameter("a b")) {
+            try IETF.RFC.`3966`.Parameter("a b")
+        }
+        let parameters = try [IETF.RFC.`3966`.Parameter("a", value: "1"), .init("b"), .init("A", value: "2")]
+        #expect(throws: IETF.RFC.`3966`.Error.repeatedParameter("A")) {
+            try IETF.RFC.`3966`.URI(.global(.init("+12015550123")), parameters: parameters)
+        }
+    }
+}

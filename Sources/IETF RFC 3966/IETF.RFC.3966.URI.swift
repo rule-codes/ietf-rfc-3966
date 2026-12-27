@@ -50,8 +50,8 @@ extension IETF.RFC.`3966`.URI {
     public init(_ text: some StringProtocol) throws(IETF.RFC.`3966`.Error) {
         let text = String(text)
         guard text.utf8.count >= 4, text.prefix(4).lowercased() == "tel:" else { throw .scheme }
-        let pieces = text.dropFirst(4).split(separator: ";", omittingEmptySubsequences: false)
-        let digits = String(pieces[0])
+        let rest = text.dropFirst(4)
+        let digits = String(rest.prefix { $0 != ";" })
 
         var `extension`: String?
         var subaddress: String?
@@ -59,7 +59,7 @@ extension IETF.RFC.`3966`.URI {
         var parameters: [IETF.RFC.`3966`.Parameter] = []
         var seen = (extension: false, subaddress: false, context: false)
 
-        for piece in pieces.dropFirst() {
+        for piece in rest.split(separator: ";", omittingEmptySubsequences: false).dropFirst() {
             let name: String
             let value: String?
             if let equals = piece.firstIndex(of: "=") {
@@ -125,12 +125,7 @@ extension IETF.RFC.`3966`.URI: CustomStringConvertible {
             text += local.context.description
         }
         var previous: IETF.RFC.`3966`.Parameter?
-        for _ in self.parameters.indices {
-            var next: IETF.RFC.`3966`.Parameter?
-            for parameter in self.parameters where previous.map({ $0.precedes(parameter) }) ?? true {
-                if next.map({ parameter.precedes($0) }) ?? true { next = parameter }
-            }
-            guard let next else { break }
+        while let next = self.parameter(after: previous) {
             text += ";"
             text += next.name
             if let value = next.value {
@@ -140,6 +135,14 @@ extension IETF.RFC.`3966`.URI: CustomStringConvertible {
             previous = next
         }
         return text
+    }
+
+    func parameter(after previous: IETF.RFC.`3966`.Parameter?) -> IETF.RFC.`3966`.Parameter? {
+        var next: IETF.RFC.`3966`.Parameter?
+        for parameter in self.parameters where previous.map({ $0.precedes(parameter) }) ?? true {
+            if next.map({ parameter.precedes($0) }) ?? true { next = parameter }
+        }
+        return next
     }
 }
 
@@ -166,9 +169,7 @@ extension IETF.RFC.`3966`.URI {
         }
         var parameters = 0
         for parameter in self.parameters {
-            var inner = Hasher()
-            parameter.hash(into: &inner)
-            parameters ^= inner.finalize()
+            parameters ^= parameter.hashValue
         }
         hasher.combine(self.parameters.count)
         hasher.combine(parameters)

@@ -49,9 +49,11 @@ extension IETF.RFC.`3966` {
 extension IETF.RFC.`3966`.URI {
     public init(_ text: some StringProtocol) throws(IETF.RFC.`3966`.Error) {
         let text = String(text)
-        guard text.utf8.count >= 4, text.prefix(4).lowercased() == "tel:" else { throw .scheme }
-        let rest = text.dropFirst(4)
-        let digits = String(rest.prefix { $0 != ";" })
+        guard text.utf8.count >= 4, text.prefix(4).lowercased() == "tel:",
+            case let pieces = text.dropFirst(4).split(separator: ";", omittingEmptySubsequences: false),
+            let first = pieces.first
+        else { throw .scheme }
+        let digits = String(first)
 
         var `extension`: String?
         var subaddress: String?
@@ -59,7 +61,7 @@ extension IETF.RFC.`3966`.URI {
         var parameters: [IETF.RFC.`3966`.Parameter] = []
         var seen = (extension: false, subaddress: false, context: false)
 
-        for piece in rest.split(separator: ";", omittingEmptySubsequences: false).dropFirst() {
+        for piece in pieces.dropFirst() {
             let name: String
             let value: String?
             if let equals = piece.firstIndex(of: "=") {
@@ -125,14 +127,16 @@ extension IETF.RFC.`3966`.URI: CustomStringConvertible {
             text += local.context.description
         }
         var previous: IETF.RFC.`3966`.Parameter?
-        while let next = self.parameter(after: previous) {
-            text += ";"
-            text += next.name
-            if let value = next.value {
-                text += "="
-                text += value
+        for _ in self.parameters.indices {
+            if let next = self.parameter(after: previous) {
+                text += ";"
+                text += next.name
+                if let value = next.value {
+                    text += "="
+                    text += value
+                }
+                previous = next
             }
-            previous = next
         }
         return text
     }

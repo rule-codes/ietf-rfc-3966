@@ -1,10 +1,12 @@
 # ietf-rfc-3966
 
+An independent implementation of IETF RFC 3966. Not affiliated with, endorsed by or certified by the IETF.
+
 Use this package to read and write tel URIs (RFC 3966), for example to turn a phone number into a dialling link.
 
 Class: standard.
 
-Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence), from €1,000 a year.
+Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence), from €2,000 a year.
 
 ## Install
 
